@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Tide &amp; Ember — a tiny card duel</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;color:#f3e9d2;min-height:100vh;overflow-x:hidden;
+background:radial-gradient(1200px 600px at 50% -10%,#2b4a6b 0%,transparent 60%),radial-gradient(900px 500px at 85% 110%,#5a2c1c 0%,transparent 55%),linear-gradient(180deg,#0d1b2e,#081120 70%)}
+#stars{position:fixed;inset:0;pointer-events:none;opacity:.7}
+.wrap{max-width:880px;margin:0 auto;padding:10px 12px 18px;position:relative}
+h1{text-align:center;margin:6px 0 2px;font-size:clamp(24px,5vw,38px);letter-spacing:2px;font-weight:normal}
+h1 .t{color:#7fd4e8}h1 .e{color:#ffb26b}
+.sub{text-align:center;color:#b9c7d8;font-size:13px;margin-bottom:10px;font-style:italic}
+.fighter{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 14px}
+.avatar{width:54px;height:54px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:28px;border:2px solid rgba(255,255,255,.25)}
+#foeAv{background:radial-gradient(circle at 35% 30%,#ff9a5c,#8a3418)}
+#youAv{background:radial-gradient(circle at 35% 30%,#8fe3f5,#1d5f7a)}
+.finfo{flex:1;min-width:0}
+.fname{font-size:17px;letter-spacing:1px}
+.bar{height:12px;background:rgba(0,0,0,.45);border-radius:6px;overflow:hidden;margin-top:5px;border:1px solid rgba(255,255,255,.15)}
+.bar>i{display:block;height:100%;transition:width .55s ease;background:linear-gradient(90deg,#e2553f,#ffb26b)}
+#youBar>i{background:linear-gradient(90deg,#2e9db8,#8fe3f5)}
+.stats{font-size:14px;color:#d8e2ee;white-space:nowrap;text-align:right}
+.shield{color:#ffd97a}
+#log{text-align:center;min-height:24px;margin:10px 4px;font-size:15px;color:#ffe9c4}
+#arena{display:flex;justify-content:center;gap:10px;min-height:118px;align-items:center}
+.played{width:82px;height:112px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 24px rgba(0,0,0,.5);animation:slam .35s ease}
+.played .ic{font-size:34px}.played .nm{font-size:12px;letter-spacing:.5px}
+@keyframes slam{0%{transform:translateY(-26px) scale(1.25) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
+.shake{animation:shk .4s}@keyframes shk{0%,100%{transform:none}25%{transform:translateX(-6px)}55%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+#hand{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.card{width:118px;height:162px;border-radius:12px;padding:8px;cursor:pointer;position:relative;color:#1d2430;
+border:1px solid rgba(0,0,0,.35);box-shadow:0 8px 18px rgba(0,0,0,.45);transition:transform .15s,box-shadow .15s;user-select:none}
+.card:hover{transform:translateY(-10px) rotate(-1deg)}
+.card.off{opacity:.45;cursor:not-allowed}.card.off:hover{transform:none}
+.card .cost{position:absolute;top:-8px;left:-8px;width:28px;height:28px;border-radius:50%;background:#123a52;color:#bfeaff;
+display:flex;align-items:center;justify-content:center;font-weight:bold;border:2px solid #7fd4e8;font-size:15px}
+.card .ic{font-size:40px;text-align:center;margin-top:12px}
+.card .nm{text-align:center;font-weight:bold;font-size:14px;margin:4px 0 2px}
+.card .ds{text-align:center;font-size:11.5px;line-height:1.35;color:#3c4656}
+.atk{background:linear-gradient(165deg,#ffd9a8,#f59a5c)}.def{background:linear-gradient(165deg,#cfeef7,#7fc6dd)}
+.heal{background:linear-gradient(165deg,#dcf5d8,#93d18b)}.draw{background:linear-gradient(165deg,#f3e4ff,#c9a6ec)}
+.big{background:linear-gradient(165deg,#ffe9a8,#e8b84b)}
+.controls{text-align:center;margin-top:14px}
+button{font-family:inherit;font-size:16px;letter-spacing:1px;padding:10px 26px;border-radius:999px;border:1px solid #7fd4e8;
+background:linear-gradient(180deg,#1d5f7a,#123a52);color:#eaf7ff;cursor:pointer}
+button:hover{filter:brightness(1.2)}button:disabled{opacity:.45;cursor:not-allowed}
+#energy{text-align:center;margin-top:8px;font-size:15px;color:#bfeaff}
+.pip{display:inline-block;width:13px;height:13px;border-radius:50%;margin:0 2px;background:#274b63;border:1px solid #7fd4e8;vertical-align:-1px}
+.pip.on{background:#7fd4e8;box-shadow:0 0 8px #7fd4e8}
+#overlay{position:fixed;inset:0;background:rgba(4,10,20,.82);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+.panel{max-width:520px;background:linear-gradient(180deg,#16283f,#0e1c30);border:1px solid rgba(127,212,232,.4);border-radius:18px;padding:26px 28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.panel h2{margin:0 0 10px;font-weight:normal;letter-spacing:2px;font-size:28px}
+.panel p{color:#cfdce9;line-height:1.55;font-size:15px}
+.floater{position:fixed;font-weight:bold;font-size:24px;pointer-events:none;z-index:8;animation:rise 1s ease forwards;text-shadow:0 2px 6px #000}
+@keyframes rise{to{transform:translateY(-56px);opacity:0}}
+@media(max-width:560px){.card{width:96px;height:140px}.card .ic{font-size:32px}.played{width:70px;height:98px}}
+</style></head><body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<h1><span class="t">TIDE</span> &amp; <span class="e">EMBER</span></h1>
+<div class="sub">a tiny card duel — drown the Ember Warden before she burns you down</div>
+<div class="fighter" id="foeBox"><div class="avatar" id="foeAv">🔥</div>
+<div class="finfo"><div class="fname">Ember Warden</div><div class="bar" id="foeBar"><i style="width:100%"></i></div></div>
+<div class="stats" id="foeStats"></div></div>
+<div id="log">Your move — tap a card to play it.</div>
+<div id="arena"></div>
+<div class="fighter" id="youBox"><div class="avatar" id="youAv">🌊</div>
+<div class="finfo"><div class="fname">You, the Tidecaller</div><div class="bar" id="youBar"><i style="width:100%"></i></div></div>
+<div class="stats" id="youStats"></div></div>
+<div id="energy"></div>
+<div id="hand"></div>
+<div class="controls"><button id="endBtn">End Turn ▸</button></div>
+</div>
+<div id="overlay"><div class="panel">
+<h2><span style="color:#7fd4e8">TIDE</span> &amp; <span style="color:#ffb26b">EMBER</span></h2>
+<p>The Ember Warden guards the drowned gate. You have <b>30 health</b>, she has <b>34</b>.</p>
+<p>Each turn you get <b>3 energy</b> and draw back up to 5 cards. Tap a card to play it — strike, shield, heal, or draw. Shields soak damage and fade at the start of your next turn. Every 3 rounds the Warden stokes her fire and hits harder, so don't stall.</p>
+<button id="startBtn">Begin the duel</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const DECK=[
+ {n:'Wave Strike',i:'🌊',c:1,t:'atk',v:6,d:'Deal 6 damage.'},
+ {n:'Wave Strike',i:'🌊',c:1,t:'atk',v:6,d:'Deal 6 damage.'},
+ {n:'Rip Current',i:'🌀',c:2,t:'atk',v:10,d:'Deal 10 damage.'},
+ {n:'Tidal Slam',i:'🐋',c:3,t:'atk',v:15,d:'Deal 15 damage.'},
+ {n:'Shell Guard',i:'🐚',c:1,t:'def',v:7,d:'Gain 7 shield.'},
+ {n:'Coral Wall',i:'🪸',c:2,t:'def',v:12,d:'Gain 12 shield.'},
+ {n:'Mending Rain',i:'🌧️',c:2,t:'heal',v:8,d:'Heal 8 health.'},
+ {n:'Pearl Insight',i:'🦪',c:1,t:'draw',v:2,d:'Draw 2 cards.'},
+ {n:'Frost Snap',i:'❄️',c:2,t:'atk',v:7,d:'Deal 7. Warden loses 1 energy next turn.',slow:1},
+ {n:'Leviathan Call',i:'🐙',c:3,t:'big',v:11,d:'Deal 11 and gain 6 shield.'}];
+let S;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){S={you:{hp:30,max:30,sh:0},foe:{hp:34,max:34,sh:0},energy:3,round:1,slow:0,busy:false,over:false,
+ deck:shuffle(DECK.concat(DECK).map(c=>({...c}))),hand:[],discard:[]};
+ draw(5);$('arena').innerHTML='';log('Your move — tap a card to play it.');render()}
+function draw(n){for(let k=0;k<n;k++){if(!S.deck.length){S.deck=shuffle(S.discard);S.discard=[]}
+ if(S.deck.length&&S.hand.length<8)S.hand.push(S.deck.pop())}}
+function log(m){$('log').textContent=m}
+function float(el,txt,color){const r=el.getBoundingClientRect(),f=document.createElement('div');
+ f.className='floater';f.textContent=txt;f.style.color=color;f.style.left=(r.left+r.width/2-20)+'px';f.style.top=(r.top-6)+'px';
+ document.body.appendChild(f);setTimeout(()=>f.remove(),1000)}
+function hurt(who,amt){const f=S[who],box=$(who==='foe'?'foeBox':'youBox');
+ const soaked=Math.min(f.sh,amt);f.sh-=soaked;const real=amt-soaked;f.hp=Math.max(0,f.hp-real);
+ box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');
+ float(box,(soaked?'🛡'+soaked+' ':'')+(real?'-'+real+' HP':'blocked!'),real?'#ff9a7a':'#ffd97a');return real}
+function showPlayed(card){const a=$('arena');a.innerHTML='';
+ const d=document.createElement('div');d.className='played '+card.t;
+ d.style.background=getComputedStyle(document.querySelector('.card.'+card.t)||document.body).background;
+ d.innerHTML='<div class="ic">'+card.i+'</div><div class="nm">'+card.n+'</div>';a.appendChild(d)}
+function play(idx){if(S.busy||S.over)return;const card=S.hand[idx];
+ if(card.c>S.energy){log('Not enough energy for '+card.n+'.');return}
+ S.energy-=card.c;S.hand.splice(idx,1);S.discard.push(card);showPlayed(card);
+ if(card.t==='atk'||card.t==='big'){hurt('foe',card.v);if(card.slow)S.slow=1}
+ if(card.t==='def')S.you.sh+=card.v;
+ if(card.t==='big'){S.you.sh+=6;float($('youBox'),'+6 🛡','#ffd97a')}
+ if(card.t==='heal'){const h=Math.min(card.v,S.you.max-S.you.hp);S.you.hp+=h;float($('youBox'),'+'+h+' HP','#9fe89a')}
+ if(card.t==='draw')draw(card.v);
+ log('You play '+card.n+'.');render();checkEnd()}
+function foeTurn(){if(S.over)return;S.busy=true;render();
+ const rage=Math.floor((S.round-1)/3)*2;let e=3-S.slow;S.slow=0;const moves=[];
+ while(e>0){const r=Math.random();
+  if(S.foe.hp<14&&r<.3&&e>=2){moves.push({n:'Kindle',i:'🕯️',t:'heal',v:7});e-=2}
+  else if(r<.55){moves.push({n:'Ember Bolt',i:'🔥',t:'atk',v:5+rage});e-=1}
+  else if(r<.8&&e>=2){moves.push({n:'Flame Wave',i:'🌋',t:'atk',v:9+rage});e-=2}
+  else{moves.push({n:'Ash Veil',i:'🌫️',t:'def',v:8});e-=1}}
+ let k=0;const step=()=>{if(k>=moves.length){S.round++;S.you.sh=0;S.energy=3;draw(5-S.hand.length);
+   S.busy=false;log('Round '+S.round+' — your move.'+(rage?' The Warden burns hotter (+'+rage+').':''));render();return}
+  const m=moves[k++];showPlayed(m);
+  if(m.t==='atk')hurt('you',m.v);
+  if(m.t==='def'){S.foe.sh+=m.v;float($('foeBox'),'+'+m.v+' 🛡','#ffd97a')}
+  if(m.t==='heal'){const h=Math.min(m.v,S.foe.max-S.foe.hp);S.foe.hp+=h;float($('foeBox'),'+'+h+' HP','#9fe89a')}
+  log('Warden plays '+m.n+'.');render();if(!checkEnd())setTimeout(step,750)};
+ setTimeout(step,650)}
+function checkEnd(){if(S.foe.hp<=0||S.you.hp<=0){S.over=true;const win=S.foe.hp<=0;
+ setTimeout(()=>{const o=$('overlay');o.style.display='flex';
+  o.querySelector('.panel').innerHTML='<h2>'+(win?'🌊 The tide prevails':'🔥 The ember wins')+'</h2><p>'+
+  (win?'The Warden\'s flame hisses out in '+S.round+' rounds. The drowned gate is yours.':'Your tide ebbs away in round '+S.round+'. The gate stays shut — this time.')+
+  '</p><button onclick="document.getElementById(\'overlay\').style.display=\'none\';newGame()">Duel again</button>'},700);
+ render();return true}return false}
+function render(){$('foeBar').firstChild.style.width=(S.foe.hp/S.foe.max*100)+'%';
+ $('youBar').firstChild.style.width=(S.you.hp/S.you.max*100)+'%';
+ $('foeStats').innerHTML=S.foe.hp+' / '+S.foe.max+' HP'+(S.foe.sh?'<br><span class="shield">🛡 '+S.foe.sh+'</span>':'');
+ $('youStats').innerHTML=S.you.hp+' / '+S.you.max+' HP'+(S.you.sh?'<br><span class="shield">🛡 '+S.you.sh+'</span>':'')+
+ '<br><span style="color:#8fa6bd">deck '+S.deck.length+'</span>';
+ $('energy').innerHTML='Energy '+[0,1,2].map(i=>'<span class="pip'+(i<S.energy?' on':'')+'"></span>').join('')+' &nbsp;·&nbsp; Round '+S.round;
+ const h=$('hand');h.innerHTML='';
+ S.hand.forEach((card,idx)=>{const d=document.createElement('div');
+  d.className='card '+card.t+(card.c>S.energy||S.busy?' off':'');
+  d.innerHTML='<div class="cost">'+card.c+'</div><div class="ic">'+card.i+'</div><div class="nm">'+card.n+'</div><div class="ds">'+card.d+'</div>';
+  d.onclick=()=>play(idx);h.appendChild(d)});
+ $('endBtn').disabled=S.busy||S.over}
+$('endBtn').onclick=()=>{if(!S.busy&&!S.over){S.foe.sh=0;log('The Warden answers…');foeTurn()}};
+$('startBtn').onclick=()=>{$('overlay').style.display='none';newGame()};
+// starfield
+const cv=$('stars'),cx=cv.getContext('2d');function stars(){cv.width=innerWidth;cv.height=innerHeight;
+ for(let i=0;i<140;i++){cx.fillStyle='rgba(255,255,255,'+(Math.random()*.8+.1)+')';
+ cx.beginPath();cx.arc(Math.random()*cv.width,Math.random()*cv.height,Math.random()*1.4+.3,0,7);cx.fill()}}
+stars();addEventListener('resize',stars);
+newGame();
+</script></body></html>
